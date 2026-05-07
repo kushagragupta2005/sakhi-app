@@ -1,0 +1,128 @@
+#!/bin/bash
+
+# 🚀 SAKHI GUARDIAN - QUICK START COMMANDS
+# Copy & paste these commands to get started in 2 minutes!
+
+echo "🛡️ SAKHI GUARDIAN - AI Integration Setup"
+echo "=========================================="
+echo ""
+
+# Color functions
+green() {
+  echo -e "\033[32m$1\033[0m"
+}
+
+yellow() {
+  echo -e "\033[33m$1\033[0m"
+}
+
+blue() {
+  echo -e "\033[34m$1\033[0m"
+}
+
+echo ""
+blue "📋 SETUP CHECKLIST"
+echo "=========================================="
+echo ""
+echo "1️⃣  GET OPENAI API KEY"
+yellow "   → Go to: https://platform.openai.com/api-keys"
+yellow "   → Click 'Create new secret key'"
+yellow "   → Copy the key (starts with sk-proj-)"
+echo ""
+
+echo "2️⃣  ADD KEY TO .env FILE"
+yellow "   → Edit: .env"
+yellow "   → Find: OPENAI_API_KEY=sk-proj-..."
+yellow "   → Replace with your actual key"
+yellow "   → Save the file"
+echo ""
+
+echo "3️⃣  START DEVELOPMENT SERVERS"
+echo ""
+green "Terminal 1 (Backend):"
+blue "npm run server"
+echo ""
+green "Terminal 2 (Frontend):"
+blue "npm run dev"
+echo ""
+
+echo "4️⃣  TEST AI FEATURES"
+yellow "   → Open: http://localhost:5173"
+yellow "   → Press: F12 (Developer Console)"
+yellow "   → Go to: Console tab"
+yellow "   → Paste: window.sakhiAITests.runAllTests()"
+echo ""
+
+echo ""
+blue "🎯 EXPECTED OUTPUT"
+echo "=========================================="
+echo ""
+green "✅ AI Model Created"
+green "✅ Model Trained Successfully"
+green "✅ Risk Predictions: 0% to 95%"
+green "✅ AI Safety Advice from ChatGPT"
+echo ""
+
+echo ""
+blue "📂 IMPORTANT FILES"
+echo "=========================================="
+echo ""
+yellow ".env file:"
+echo "  OPENAI_API_KEY=sk-proj-your_key_here"
+echo ""
+yellow "Documentation:"
+echo "  • README.md - Full overview"
+echo "  • AI_SETUP.md - Detailed setup"
+echo "  • COMPLETION_SUMMARY.md - What was added"
+echo "  • SYSTEM_OVERVIEW.md - Architecture"
+echo ""
+
+echo ""
+blue "🧪 QUICK TEST COMMANDS"
+echo "=========================================="
+echo ""
+echo "In browser console (F12), run:"
+echo ""
+green "window.sakhiAITests.runAllTests()"
+echo "  → Full test suite"
+echo ""
+green "window.sakhiAITests.testAIModel()"
+echo "  → Test TensorFlow model"
+echo ""
+green "window.sakhiAITests.testRiskPredictions()"
+echo "  → See risk scores"
+echo ""
+green "window.sakhiAITests.testAISafetyAdvice()"
+echo "  → Test ChatGPT integration"
+echo ""
+
+echo ""
+blue "💡 DEBUGGING"
+echo "=========================================="
+echo ""
+echo "Check browser console (F12) for:"
+echo "  ✅ Model creation logs"
+echo "  ✅ Training completion"
+echo "  ⚠️ Risk predictions"
+echo "  🚨 High risk alerts"
+echo "  💬 ChatGPT responses"
+echo "  ❌ Any errors"
+echo ""
+
+echo ""
+blue "🚀 YOU'RE READY!"
+echo "=========================================="
+echo ""
+green "Next steps:"
+echo "1. Get OpenAI API key"
+echo "2. Update .env file"
+echo "3. Run: npm run server"
+echo "4. Run: npm run dev"
+echo "5. Test in browser console"
+echo ""
+green "Questions? Read:"
+echo "• AI_SETUP.md"
+echo "• COMPLETION_SUMMARY.md"
+echo "• SYSTEM_OVERVIEW.md"
+echo ""
+echo ""
