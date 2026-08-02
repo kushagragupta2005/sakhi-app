@@ -76,12 +76,12 @@ npm install @tensorflow/tfjs
 ### Step 3: Add API Key to .env
 Edit `/Users/kushagragupta/sakhi-app/.env` and replace:
 ```
-OPENAI_API_KEY=sk-proj-your_key_here
+OPENAI_API_KEY=your_openai_api_key_here
 ```
 
 With your actual key:
 ```
-OPENAI_API_KEY=sk-proj-abc123xyz789...
+OPENAI_API_KEY=paste_your_real_key_here
 ```
 
 ### Step 4: Run the App

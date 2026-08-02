@@ -58,7 +58,7 @@ npm install
 Edit `.env` file:
 ```env
 VITE_GOOGLE_MAPS_API_KEY=your_key_here
-OPENAI_API_KEY=sk-proj-your_key_here
+OPENAI_API_KEY=your_openai_api_key_here
 TWILIO_SID=your_sid
 TWILIO_TOKEN=your_token
 TWILIO_NUMBER=your_phone

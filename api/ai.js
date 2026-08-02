@@ -3,6 +3,13 @@
  * Uses OpenAI's ChatGPT to provide contextual safety advice
  */
 
+const PROMPT_INJECTION_PATTERNS = [
+  /\bignore\b/i,
+  /system\s+prompt/i,
+  /developer\s+message/i,
+  /previous\s+instructions/i,
+];
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
@@ -12,6 +19,13 @@ export default async function handler(req, res) {
 
   if (!context) {
     return res.status(400).json({ error: "Context required" });
+  }
+
+  if (typeof context !== "string" || PROMPT_INJECTION_PATTERNS.some((pattern) => pattern.test(context))) {
+    return res.status(400).json({
+      success: false,
+      error: "Unsafe context rejected"
+    });
   }
 
   const apiKey = process.env.OPENAI_API_KEY;
@@ -66,8 +80,8 @@ Provide emergency safety advice for this situation. Be concise and actionable.`
       return res
         .status(500)
         .json({
-          error: "Failed to get AI response",
-          details: error.error?.message
+          success: false,
+          error: "Failed to get AI response"
         });
     }
 
@@ -86,8 +100,7 @@ Provide emergency safety advice for this situation. Be concise and actionable.`
     console.error("AI API Handler Error:", error);
     return res.status(500).json({
       success: false,
-      error: "Internal server error",
-      message: error.message
+      error: "Internal server error"
     });
   }
 }

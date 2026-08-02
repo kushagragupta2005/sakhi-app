@@ -122,12 +122,12 @@ Alert shown in app + contacts notified
 ### Step 1: Get OpenAI API Key
 1. Go to: https://platform.openai.com/api-keys
 2. Click "Create new secret key"
-3. Copy the key (looks like: `sk-proj-abc123...`)
+3. Copy the key from the OpenAI dashboard
 
 ### Step 2: Add API Key to .env
 Edit `.env` file and update:
 ```env
-OPENAI_API_KEY=sk-proj-your_actual_key_here
+OPENAI_API_KEY=your_openai_api_key_here
 ```
 
 ### Step 3: Run Development Servers

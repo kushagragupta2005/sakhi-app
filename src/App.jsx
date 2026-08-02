@@ -52,7 +52,6 @@ const C = {
 
 /* Google Maps config */
 const GMAPS_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "";
-const API_TOKEN = import.meta.env.VITE_APP_AUTH_TOKEN || "";
 
 async function apiFetch(path, options = {}) {
   const headers = {
@@ -60,12 +59,9 @@ async function apiFetch(path, options = {}) {
     ...(options.headers || {}),
   };
 
-  if (API_TOKEN) {
-    headers.Authorization = `Bearer ${API_TOKEN}`;
-  }
-
   const response = await fetch(path, {
     ...options,
+    credentials: "include",
     headers,
   });
   const data = await response.json().catch(() => ({}));
@@ -125,6 +121,8 @@ const THREAT_LOCATION = { lat: 12.843705, lng: 80.15435 };
 
 const ROUTE_DISTANCE_KM = "0.3";
 const ROUTE_ETA = "4 min";
+const ROUTINE_GRACE_MS = 15 * 60 * 1000;
+const OFF_ROUTE_THRESHOLD_M = 50;
 
 // Dark Google Maps style
 const DARK_MAP_STYLE = [
@@ -218,6 +216,78 @@ const NAV = [
   { id: "sos", icon: AlertTriangle, label: "SOS" },
   { id: "insights", icon: BarChart2, label: "Insights" },
 ];
+
+function distanceMeters(a, b) {
+  const toRad = (value) => (value * Math.PI) / 180;
+  const earthRadiusM = 6371000;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const lat1 = toRad(a.lat);
+  const lat2 = toRad(b.lat);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+
+  return 2 * earthRadiusM * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+
+function minDistanceToPathMeters(point, path) {
+  if (path.length < 2) return path.length ? distanceMeters(point, path[0]) : Infinity;
+
+  return Math.min(
+    ...path.slice(0, -1).map((start, index) => {
+      const end = path[index + 1];
+      const meanLat = ((start.lat + end.lat + point.lat) / 3) * Math.PI / 180;
+      const metersPerDegreeLat = 111320;
+      const metersPerDegreeLng = metersPerDegreeLat * Math.cos(meanLat);
+      const px = (point.lng - start.lng) * metersPerDegreeLng;
+      const py = (point.lat - start.lat) * metersPerDegreeLat;
+      const ex = (end.lng - start.lng) * metersPerDegreeLng;
+      const ey = (end.lat - start.lat) * metersPerDegreeLat;
+      const segmentLengthSq = ex * ex + ey * ey;
+      const t = segmentLengthSq ? Math.max(0, Math.min(1, (px * ex + py * ey) / segmentLengthSq)) : 0;
+      const closest = {
+        lat: start.lat + (end.lat - start.lat) * t,
+        lng: start.lng + (end.lng - start.lng) * t,
+      };
+
+      return distanceMeters(point, closest);
+    }),
+  );
+}
+
+function parseRoutineTime(time, now) {
+  const match = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(time || "");
+  if (!match) return null;
+
+  let hour = Number(match[1]);
+  const minute = Number(match[2]);
+  const period = match[3].toUpperCase();
+
+  if (period === "PM" && hour !== 12) hour += 12;
+  if (period === "AM" && hour === 12) hour = 0;
+
+  const routineDate = new Date(now);
+  routineDate.setHours(hour, minute, 0, 0);
+  return routineDate;
+}
+
+function routineAppliesToday(routine, now) {
+  const day = now.toLocaleDateString("en-US", { weekday: "short" });
+  const days = routine.days || "";
+
+  if (days === "Daily") return true;
+  if (days === "Mon-Fri") return !["Sat", "Sun"].includes(day);
+  return days.split(",").map((part) => part.trim()).includes(day);
+}
+
+function hasMissedRoutine(routines, now = new Date()) {
+  return routines.some((routine) => {
+    if (!routineAppliesToday(routine, now)) return false;
+    const routineTime = parseRoutineTime(routine.time, now);
+    return routineTime ? now.getTime() > routineTime.getTime() + ROUTINE_GRACE_MS : false;
+  });
+}
 
 /* Shared components */
 function Avatar({ name, color, size = 40 }) {
@@ -469,6 +539,68 @@ function LiveMap({ alertMode, userPos }) {
   );
 }
 
+function MapFallback({ children }) {
+  return (
+    <div
+      style={{
+        height: "100%",
+        minHeight: 280,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 24,
+        color: C.muted,
+        background: "#0f1520",
+        textAlign: "center",
+        fontSize: 13,
+        lineHeight: 1.6,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+function MapCanvas({ alertMode, userPos }) {
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadTimedOut, setLoadTimedOut] = useState(false);
+  const hasGoogleMaps = Boolean(window.google?.maps);
+
+  useEffect(() => {
+    if (!GMAPS_KEY || hasGoogleMaps) return undefined;
+
+    const timer = setTimeout(() => setLoadTimedOut(true), 5000);
+    return () => clearTimeout(timer);
+  }, [hasGoogleMaps]);
+
+  if (!GMAPS_KEY) {
+    return <MapFallback>Add VITE_GOOGLE_MAPS_API_KEY to .env.local to load the live map.</MapFallback>;
+  }
+
+  if (loadFailed || loadTimedOut) {
+    return (
+      <MapFallback>
+        Map unavailable right now. Safety tracking and mock location tests still work in the background.
+      </MapFallback>
+    );
+  }
+
+  if (hasGoogleMaps) {
+    return <LiveMap alertMode={alertMode} userPos={userPos} />;
+  }
+
+  return (
+    <LoadScript
+      googleMapsApiKey={GMAPS_KEY}
+      onError={() => setLoadFailed(true)}
+      loadingElement={<MapFallback>Loading map...</MapFallback>}
+      preventGoogleFontsLoading
+    >
+      <LiveMap alertMode={alertMode} userPos={userPos} />
+    </LoadScript>
+  );
+}
+
 /* Map Screen */
 function MapScreen({ setScreen, userPos, riskLevel = 0, onRiskSignal }) {
   const [alertMode, setAlertMode] = useState(false);
@@ -510,29 +642,7 @@ function MapScreen({ setScreen, userPos, riskLevel = 0, onRiskSignal }) {
       <div style={{ padding: "12px 16px 8px", flex: 1, display: "flex", flexDirection: "column", position: "relative", zIndex: 1 }}>
         <GlassCard style={{ padding: 4, marginBottom: 12, overflow: "hidden", flex: 1, display: "flex", flexDirection: "column" }}>
           <div style={{ flex: 1, position: "relative", borderRadius: 16, overflow: "hidden", minHeight: 280 }}>
-            {GMAPS_KEY ? (
-              <LoadScript googleMapsApiKey={GMAPS_KEY}>
-                <LiveMap alertMode={effectiveAlertMode} userPos={userPos} />
-              </LoadScript>
-            ) : (
-              <div
-                style={{
-                  height: "100%",
-                  minHeight: 280,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  padding: 24,
-                  color: C.muted,
-                  background: "#0f1520",
-                  textAlign: "center",
-                  fontSize: 13,
-                  lineHeight: 1.6,
-                }}
-              >
-                Add VITE_GOOGLE_MAPS_API_KEY to .env.local to load the live map.
-              </div>
-            )}
+            <MapCanvas alertMode={effectiveAlertMode} userPos={userPos} />
 
             <div
               style={{
@@ -1600,6 +1710,7 @@ export default function SakhiGuardian() {
   });
   const aiInitRef = useRef(false);
   const lastRiskSaveRef = useRef(0);
+  const autoCheckinArmedRef = useRef(true);
   const riskBand = getRiskLevel(riskLevel);
   const riskInsight = getRiskInsight(
     {
@@ -1666,6 +1777,30 @@ export default function SakhiGuardian() {
     }));
   }, []);
 
+  const applyTrackedPosition = useCallback(
+    (nextPos, speed = null) => {
+      setUserPos(nextPos);
+
+      const distanceToPath = minDistanceToPathMeters(nextPos, BREADCRUMB_PATH);
+
+      if (distanceToPath > OFF_ROUTE_THRESHOLD_M) {
+        handleRiskSignal({ wrongMoves: 5 });
+      } else if (distanceToPath < 10) {
+        handleRiskSignal({ wrongMoves: 0 });
+      }
+
+      if (speed !== null) {
+        setRiskMetrics((prev) => ({
+          ...prev,
+          speed: speed || 0,
+        }));
+      }
+
+      return distanceToPath;
+    },
+    [handleRiskSignal],
+  );
+
   useEffect(() => {
     let active = true;
 
@@ -1709,19 +1844,96 @@ export default function SakhiGuardian() {
     initAI();
   }, []);
 
+  useEffect(() => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) return;
+
+    const recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = "en-IN";
+
+    recognition.onresult = (event) => {
+      const transcript = Array.from(event.results)
+        .slice(event.resultIndex)
+        .map((result) => result[0]?.transcript || "")
+        .join(" ")
+        .toLowerCase();
+
+      if (/\b(help|sos)\b/.test(transcript)) {
+        setScreen("sos");
+      }
+    };
+
+    recognition.onerror = (event) => {
+      if (event.error !== "no-speech" && event.error !== "aborted") {
+        console.warn("Speech recognition error:", event.error);
+      }
+    };
+
+    try {
+      recognition.start();
+    } catch (error) {
+      console.warn("Speech recognition unavailable:", error);
+    }
+
+    return () => {
+      recognition.onresult = null;
+      recognition.onerror = null;
+      recognition.stop();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return undefined;
+
+    window.sakhiSetMockLocation = (lat, lng, speed = 1) => {
+      const distanceToPath = applyTrackedPosition({ lat: Number(lat), lng: Number(lng) }, Number(speed));
+      console.info(`Sakhi mock location set. Distance to route: ${Math.round(distanceToPath)}m`);
+      return distanceToPath;
+    };
+
+    window.sakhiTestOffRoute = () => {
+      setScreen("map");
+      const distanceToPath = window.sakhiSetMockLocation(12.8448, 80.1535, 0.1);
+      handleRiskSignal({ wrongMoves: 5, speed: 0.1, isSecluded: true });
+      return distanceToPath;
+    };
+
+    window.sakhiTestRecovery = () => {
+      const distanceToPath = window.sakhiSetMockLocation(12.843712, 80.15315, 1);
+      handleRiskSignal({ wrongMoves: 0, speed: 1, isSecluded: false });
+      return distanceToPath;
+    };
+
+    return () => {
+      delete window.sakhiSetMockLocation;
+      delete window.sakhiTestOffRoute;
+      delete window.sakhiTestRecovery;
+    };
+  }, [applyTrackedPosition, handleRiskSignal]);
+
   // Real-time risk prediction based on conditions
   useEffect(() => {
     if (!aiReady) return;
+    const canUseSmartPing =
+      riskLevel < 0.1 &&
+      screen === "home" &&
+      riskMetrics.wrongMoves === 0 &&
+      riskMetrics.speed >= 0.5 &&
+      !riskMetrics.isSecluded;
+    const predictionIntervalMs = canUseSmartPing ? 30000 : 5000;
 
     const interval = setInterval(() => {
       const now = new Date();
       const hour = now.getHours();
+      const routineLate = hasMissedRoutine(routines, now);
       const metrics = { ...riskMetrics, hour };
       
       // Simulate realistic metrics (in real app, these come from sensors)
       const input = [
         metrics.wrongMoves >= 3 ? 1 : 0,      // offRoute
-        hour > 21 ? 1 : 0,                     // night
+        hour > 21 || routineLate ? 1 : 0,      // night/routine late
         metrics.speed < 0.5 ? 1 : 0,           // speedDrop
         metrics.isSecluded ? 1 : 0             // secluded
       ];
@@ -1737,7 +1949,7 @@ export default function SakhiGuardian() {
           body: JSON.stringify({
             probability: prediction,
             level: getRiskLevel(prediction).id,
-            metrics,
+            metrics: { ...metrics, routineLate },
           }),
         })
           .then((data) => {
@@ -1753,10 +1965,28 @@ export default function SakhiGuardian() {
       if (prediction > 0.7) {
         console.warn("High Risk Detected:", Math.round(prediction * 100) + "%");
       }
-    }, 5000); // Check every 5 seconds
+    }, predictionIntervalMs);
 
     return () => clearInterval(interval);
-  }, [aiReady, riskMetrics]);
+  }, [aiReady, riskLevel, riskMetrics, routines, screen]);
+
+  useEffect(() => {
+    if (riskLevel <= 0.7) {
+      autoCheckinArmedRef.current = true;
+      return undefined;
+    }
+
+    if (screen === "checkin" || screen === "sos") {
+      autoCheckinArmedRef.current = false;
+      return undefined;
+    }
+
+    if (!autoCheckinArmedRef.current) return undefined;
+
+    autoCheckinArmedRef.current = false;
+    const transition = setTimeout(() => setScreen("checkin"), 0);
+    return () => clearTimeout(transition);
+  }, [riskLevel, screen]);
 
   // Real-time geolocation tracking
   useEffect(() => {
@@ -1767,18 +1997,13 @@ export default function SakhiGuardian() {
 
     const watchId = navigator.geolocation.watchPosition(
       (pos) => {
-        setUserPos({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude
-        });
-
-        // Update speed metric from geolocation
-        if (pos.coords.speed !== null) {
-          setRiskMetrics(prev => ({
-            ...prev,
-            speed: pos.coords.speed || 0
-          }));
-        }
+        applyTrackedPosition(
+          {
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+          },
+          pos.coords.speed,
+        );
       },
       (err) => console.error("Geolocation error:", err),
       {
@@ -1789,7 +2014,7 @@ export default function SakhiGuardian() {
     );
 
     return () => navigator.geolocation.clearWatch(watchId);
-  }, []);
+  }, [applyTrackedPosition]);
 
   const screens = {
     home: (

@@ -9,6 +9,20 @@ function toLocationLink(lat, lng) {
   return `https://maps.google.com/?q=${lat},${lng}`;
 }
 
+function publicDeliveryResult(result) {
+  if (result.status === "sent") {
+    return result;
+  }
+
+  return {
+    contactId: result.contactId,
+    name: result.name,
+    relation: result.relation,
+    phoneMasked: result.phoneMasked,
+    status: "failed"
+  };
+}
+
 export default async function handler(req, res) {
   try {
     const { TWILIO_SID, TWILIO_TOKEN, TWILIO_NUMBER } = process.env;
@@ -67,15 +81,17 @@ export default async function handler(req, res) {
         return delivery.value;
       }
 
+      console.error("Twilio delivery failed:", delivery.reason);
+
       return {
         contactId: contacts[index].id,
         name: contacts[index].name,
         relation: contacts[index].relation,
         phoneMasked: maskPhone(contacts[index].phone),
-        status: "failed",
-        error: delivery.reason?.message || "Unknown Twilio error"
+        status: "failed"
       };
     });
+    const publicResults = results.map(publicDeliveryResult);
 
     const sentCount = results.filter((result) => result.status === "sent").length;
     const event = await saveSosEvent({
@@ -90,7 +106,7 @@ export default async function handler(req, res) {
       return res.status(502).json({
         success: false,
         message: "SOS could not be delivered to any emergency contact",
-        results,
+        results: publicResults,
         event
       });
     }
@@ -98,16 +114,15 @@ export default async function handler(req, res) {
     res.status(200).json({
       success: true,
       message: `SOS sent to ${sentCount}/${contacts.length} emergency contact(s)`,
-      results,
+      results: publicResults,
       event
     });
 
   } catch (error) {
-    console.error("Error sending SMS:", error.message);
+    console.error("Error sending SMS:", error);
     res.status(500).json({
       success: false,
-      message: error.message,
-      error: error.message
+      message: "Failed to send SOS"
     });
   }
 }

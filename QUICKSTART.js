@@ -48,9 +48,9 @@ log('4. Save it safely - you\'ll need it next', 'yellow');
 
 section('STEP 2: Configure Environment Variables (2 minutes)');
 log('\n1. Open file: .env', 'yellow');
-log('2. Find line: OPENAI_API_KEY=sk-proj-...');
+log('2. Find line: OPENAI_API_KEY=your_openai_api_key_here');
 log('3. Replace with your actual key:', 'yellow');
-log('   OPENAI_API_KEY=sk-proj-abc123xyz789...', 'green');
+log('   OPENAI_API_KEY=paste_your_real_key_here', 'green');
 log('\n✅ Save the file', 'green');
 
 section('STEP 3: Start Development Server (1 minute)');

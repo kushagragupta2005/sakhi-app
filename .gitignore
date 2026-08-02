@@ -16,6 +16,18 @@ data/*.json
 .env.*
 !.env.example
 
+# Secrets and local credentials
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.keystore
+google-services.json
+GoogleService-Info.plist
+service-account*.json
+credentials*.json
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
