@@ -2,35 +2,18 @@
 
 A comprehensive women's safety application featuring real-time risk assessment, intelligent AI safety advice, and emergency response capabilities.
 
+> **Status: hackathon prototype.** The risk model is trained in the browser on synthetic data, and several screens are UI mock-ups. It is not a tested safety product. Do not rely on it in an emergency.
+
 ## ✨ Features
 
-### 🤖 AI-Powered Safety System
-- **Local AI Model (TensorFlow.js)**: Real-time risk prediction (0-100%)
-- **Smart Risk Assessment**: Analyzes 4 critical factors:
-  - Off-route detection
-  - Night-time safety monitoring
-  - Speed drop alerts
-  - Secluded location detection
-- **ChatGPT Integration**: Get contextual safety advice instantly
-- **Privacy First**: Core AI runs 100% on device
+### Working
+- **On-device risk score (TensorFlow.js):** a small dense network (10 → 8 → 1) outputs a 0–100% risk score from 4 binary signals: off-route, night, speed drop, secluded area
+- **Live GPS tracking** in the browser through the Geolocation API
+- **SOS by SMS:** the backend (`api/sos.js`) sends an alert with location to saved contacts through Twilio, once Twilio credentials are configured
+- **AI safety advice:** the backend (`api/ai.js`) asks the OpenAI API (`gpt-4o-mini` by default) for short contextual advice; it needs an API key
 
-### 📍 Real-Time Features
-- **Live GPS Tracking**: Continuous location monitoring
-- **Safe Route Suggestions**: AI-optimized path recommendations
-- **Threat Detection**: Automatic anomaly detection
-- **Check-In System**: Smart notifications based on routine
-
-### 🆘 Emergency Response
-- **SOS Alerts**: One-tap emergency notification
-- **Multi-Contact Notification**: Alert 3+ trusted contacts simultaneously
-- **Live Location Sharing**: Real-time GPS to emergency contacts
-- **Audio Recording**: Automatic silent recording during emergencies
-
-### 📊 Safety Insights
-- **Weekly Safety Score**: Routine analysis and safety metrics
-- **Pattern Recognition**: Learn your safe routes
-- **Deviation Alerts**: Detect unusual movements
-- **Statistics Dashboard**: Visual safety trends
+### UI only (not implemented yet)
+- Safe-route suggestions, silent audio recording, the weekly safety score and learned routines appear in the interface with placeholder data. No routing, recording or pattern-learning logic is behind them yet.
 
 ---
 
@@ -99,13 +82,14 @@ Output: Risk Score (0-1)
 
 ### Training Data
 
-The model is pre-trained on realistic safety scenarios:
+There is no real-world training data. On startup, `generateDemoData()` in `src/ai/model.js` samples random 0/1 feature vectors, and a hand-written formula (`syntheticRiskRule`, with small random noise) labels them. The network therefore learns to approximate that formula; any accuracy it reports is agreement with the formula, not real-world predictive accuracy. Roughly:
 
 ```javascript
-[0, 0, 0, 0] → 0%   // Day + on-route + normal + populated
-[0, 1, 0, 1] → 45%  // Evening + on-route + normal + secluded
-[1, 1, 1, 1] → 95%  // Night + off-route + stopped + secluded
+[0, 0, 0, 0] → ~8%   // nothing unusual
+[1, 1, 1, 1] → ~100% // off-route + night + speed drop + secluded
 ```
+
+Replacing this with real, labelled incident data is the main open problem.
 
 ### Getting Safety Advice
 
@@ -170,7 +154,7 @@ sakhi-app/
 ### Model Parameters (src/ai/model.js)
 ```javascript
 // Adjust training intensity
-epochs: 200           // More = better accuracy, slower training
+epochs: 200           // More = closer fit to the synthetic rule, slower training
 batchSize: 4          // Batch size for training
 learningRate: 0.01    // Adam optimizer learning rate
 ```

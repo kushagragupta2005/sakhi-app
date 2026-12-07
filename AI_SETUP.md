@@ -25,7 +25,7 @@ Your project now includes:
 **Key Functions:**
 ```javascript
 createModel()        // Create & compile neural network
-trainModel()         // Train with safety scenarios
+trainModel()         // Train on synthetic rule-labelled data
 predictRisk(input)   // Get risk probability (0-1)
 getRiskLevel(prob)   // Get human-readable risk status
 ```
@@ -97,12 +97,9 @@ npm run dev
 
 ## 📊 How Risk Prediction Works
 
-### Training Data Example:
-```
-[0, 0, 0, 0] → 0%   (Day, on route, normal speed, populated) = SAFE
-[1, 1, 1, 1] → 95%  (Night, off-route, stopped, secluded) = CRITICAL
-[0, 1, 0, 1] → 45%  (Night, on-route, normal speed, secluded) = MEDIUM
-```
+### Training Data
+
+The model has no real-world training data. It is trained in the browser on random 0/1 inputs labelled by a hand-written formula (`syntheticRiskRule` in `src/ai/model.js`), so it learns to copy that formula. For example, `[0, 0, 0, 0]` gives about 8% and `[1, 1, 1, 1]` about 100%. See the README for details.
 
 ### Risk Levels:
 ```
