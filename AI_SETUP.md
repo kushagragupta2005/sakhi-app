@@ -135,7 +135,7 @@ Call a trusted contact or security. Keep your phone charged."
 ```javascript
 import { getAISafetyAdvice } from "./utils/ai-safety";
 
-const riskProb = predictRisk([0, 1, 0, 1]); // 45%
+const riskProb = predictRisk([0, 1, 0, 1]); // about 61% (night + secluded)
 
 if (riskProb > 0.7) {
   const advice = await getAISafetyAdvice(
