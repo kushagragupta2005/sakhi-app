@@ -58,9 +58,7 @@ sakhi-app/
 │
 ├── 📄 Documentation Files
 │   ├── AI_SETUP.md              # AI model setup and training guide
-│   ├── COMPLETION_SUMMARY.md    # Project completion status
 │   ├── README.md                # Main project README
-│   ├── SYSTEM_OVERVIEW.md       # Detailed system architecture
 │   └── PROJECT_DOCUMENTATION.md # This file
 │
 ├── ⚙️ Configuration Files
@@ -71,8 +69,7 @@ sakhi-app/
 │   └── setup-ai.sh              # AI setup script
 │
 ├── 🚀 Quick Start Scripts
-│   ├── QUICKSTART.js            # Quick development setup
-│   └── START_HERE.sh            # Initial setup guide
+│   └── QUICKSTART.js            # Quick development setup
 │
 ├── 🌐 Web Frontend (React)
 │   ├── index.html               # Main HTML template
@@ -325,7 +322,6 @@ node src/ai/tests.js
 - `npm run reset-project`: Reset to blank Expo project
 
 ### Custom Scripts
-- `./START_HERE.sh`: Complete setup guide
 - `./setup-ai.sh`: AI model setup and training
 - `QUICKSTART.js`: Automated development setup
 
@@ -432,7 +428,6 @@ GOOGLE_MAPS_API_KEY=your_maps_key
 - Verify all dependencies are installed
 
 ### Support
-- Check `SYSTEM_OVERVIEW.md` for detailed architecture
 - Review `AI_SETUP.md` for model training issues
 - Test with `QUICKSTART.js` for fresh setup
 
@@ -441,9 +436,7 @@ GOOGLE_MAPS_API_KEY=your_maps_key
 ## 📄 Additional Documentation
 
 - `README.md`: Quick start guide and feature overview
-- `SYSTEM_OVERVIEW.md`: Detailed technical architecture
 - `AI_SETUP.md`: AI model training and configuration
-- `COMPLETION_SUMMARY.md`: Project completion status
 
 This documentation provides a complete reference for understanding, developing, and maintaining the Sakhi Guardian safety application. The project emphasizes privacy, real-time processing, and user safety through intelligent AI assistance.</content>
 <parameter name="filePath">/Users/kushagragupta/sakhi-app/PROJECT_DOCUMENTATION.md
